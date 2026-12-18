@@ -1,0 +1,621 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>SalesPro | Sales Analytics Dashboard</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+</head>
+
+<body>
+
+    <!-- SIDEBAR -->
+
+    <aside class="sidebar">
+
+        <h2>SalesPro</h2>
+        <p class="sidebar-subtitle">ANALYTICS PLATFORM</p>
+
+        <a href="/">Dashboard</a>
+        <a href="#revenue">Revenue Analysis</a>
+        <a href="#products">Products</a>
+        <a href="#top-products">Top 5 Products</a>
+        <a href="#insights">Business Insights</a>
+
+    </aside>
+
+
+    <!-- MAIN DASHBOARD -->
+
+    <main class="main">
+
+        <header class="top-header">
+
+            <div>
+                <h1>Sales & Revenue Dashboard</h1>
+                <p>Monitor business performance and sales growth</p>
+            </div>
+
+            <span class="status">● Dashboard Active</span>
+
+        </header>
+
+
+        <!-- DASHBOARD FILTERS -->
+
+        <section class="section">
+
+            <h2>Dashboard Filters</h2>
+
+            <form method="GET" action="/" class="filter-form">
+
+                <div class="filter-item">
+                    <label>Region</label>
+
+                    <select name="region">
+                        <option value="All">All Regions</option>
+
+                        {% for region in regions %}
+                        <option value="{{ region }}"
+                            {% if selected_region == region %}selected{% endif %}>
+                            {{ region }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+
+                <div class="filter-item">
+                    <label>Product</label>
+
+                    <select name="product">
+                        <option value="All">All Products</option>
+
+                        {% for product in products %}
+                        <option value="{{ product }}"
+                            {% if selected_product == product %}selected{% endif %}>
+                            {{ product }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+
+                <div class="filter-item">
+                    <label>Category</label>
+
+                    <select name="category">
+                        <option value="All">All Categories</option>
+
+                        {% for category in categories %}
+                        <option value="{{ category }}"
+                            {% if selected_category == category %}selected{% endif %}>
+                            {{ category }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+
+                <div class="filter-item">
+                    <label>Month</label>
+
+                    <select name="date">
+                        <option value="">All Months</option>
+
+                        {% for date in dates %}
+                        <option value="{{ date }}"
+                            {% if selected_date == date %}selected{% endif %}>
+                            {{ date }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <button type="submit">Apply Filters</button>
+
+                <a href="/" class="reset-button">
+                    Reset Filters
+                </a>
+
+            </form>
+
+        </section>
+
+
+        <!-- DATA IMPORT -->
+
+        <div class="import-grid">
+
+            <!-- EXCEL AND CSV UPLOAD -->
+
+            <section class="section">
+
+                <h2>Upload Sales Data</h2>
+
+                <p>Import your sales records from Excel or CSV files.</p>
+
+                <form action="{{ url_for('upload_file') }}"
+                      method="POST"
+                      enctype="multipart/form-data">
+
+                    <input type="file"
+                           name="file"
+                           accept=".xlsx,.csv"
+                           required>
+
+                    <button type="submit">
+                        Upload File
+                    </button>
+
+                </form>
+
+            </section>
+
+
+            <!-- DATABASE IMPORT -->
+
+            <section class="section">
+
+                <h2>Database Import</h2>
+
+                <p>Load sales records from SQLite database.</p>
+
+                <a href="{{ url_for('import_database') }}"
+                   class="reset-button">
+                    Load Database Data
+                </a>
+
+            </section>
+
+        </div>
+
+
+        <!-- KPI CARDS -->
+
+        <h2 class="section-heading">
+            Performance Overview
+        </h2>
+
+        <div class="cards">
+
+            <div class="card">
+                <div class="card-icon">📊</div>
+                <p>Total Sales</p>
+                <h2>{{ "{:,.0f}".format(total_sales) }}</h2>
+                <small>Units sold</small>
+            </div>
+
+
+            <div class="card">
+                <div class="card-icon">💰</div>
+                <p>Total Revenue</p>
+                <h2>₹{{ "{:,.0f}".format(total_revenue) }}</h2>
+                <small>Overall revenue</small>
+            </div>
+
+
+            <div class="card">
+                <div class="card-icon">🛒</div>
+                <p>Total Orders</p>
+                <h2>{{ total_orders }}</h2>
+                <small>Unique orders</small>
+            </div>
+
+
+            <div class="card">
+                <div class="card-icon">📈</div>
+                <p>Average Order Value</p>
+                <h2>₹{{ "{:,.2f}".format(average_order_value) }}</h2>
+                <small>Revenue per order</small>
+            </div>
+
+        </div>
+
+
+        <!-- MONTHLY REVENUE -->
+
+        <section class="section chart-section" id="revenue">
+
+            <h2>Monthly Revenue Analysis</h2>
+
+            <div id="revenueChart"></div>
+
+        </section>
+
+
+        <!-- CATEGORY AND REGION CHARTS -->
+
+        <div class="chart-grid">
+
+            <section class="section chart-section">
+
+                <h2>Category-wise Revenue</h2>
+
+                <div id="categoryChart"></div>
+
+            </section>
+
+
+            <section class="section chart-section">
+
+                <h2>Region-wise Revenue</h2>
+
+                <div id="regionChart"></div>
+
+            </section>
+
+        </div>
+
+
+        <!-- PRODUCT CHART -->
+
+        <section class="section chart-section" id="products">
+
+            <h2>Product-wise Sales Quantity</h2>
+
+            <div id="productChart"></div>
+
+        </section>
+
+
+        <!-- TOP PRODUCT -->
+
+        <section class="section">
+
+            <h2>Top Performing Product</h2>
+
+            <div class="top-product">
+
+                <span>🏆</span>
+
+                <div>
+
+                    <small>Highest Revenue Product</small>
+
+                    <h2>{{ top_product }}</h2>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- TOP 5 PERFORMING PRODUCTS -->
+
+        <section class="section" id="top-products">
+
+            <h2>Top 5 Performing Products</h2>
+
+            <p>Products ranked by total revenue.</p>
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>Product Name</th>
+                        <th>Total Revenue</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for product, revenue in top_5_products.items() %}
+
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ product }}</td>
+                        <td>₹{{ "{:,.2f}".format(revenue) }}</td>
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+                        <td colspan="3">
+                            No product data available
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </section>
+
+
+        <!-- BUSINESS INSIGHTS -->
+
+        <section class="section" id="insights">
+
+            <h2>Business Insights</h2>
+
+            <div class="cards">
+
+                <div class="card insight-card">
+
+                    <div class="card-icon">🏆</div>
+
+                    <p>Highest Revenue Region</p>
+
+                    <h2>{{ highest_region }}</h2>
+
+                </div>
+
+
+                <div class="card insight-card">
+
+                    <div class="card-icon">📦</div>
+
+                    <p>Best Selling Product</p>
+
+                    <h2>{{ best_selling_product }}</h2>
+
+                </div>
+
+
+                <div class="card insight-card">
+
+                    <div class="card-icon">⭐</div>
+
+                    <p>Highest Revenue Category</p>
+
+                    <h2>{{ highest_category }}</h2>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- FOOTER -->
+
+        <footer>
+
+            SalesPro | Sales & Revenue Analysis Dashboard
+
+        </footer>
+
+    </main>
+
+
+    <!-- PLOTLY CHARTS -->
+
+    <script>
+
+        const monthlyData = {{ monthly_revenue | default({}) | tojson }};
+        const categoryData = {{ category_revenue | default({}) | tojson }};
+        const regionData = {{ region_revenue | default({}) | tojson }};
+        const productData = {{ product_sales | default({}) | tojson }};
+
+
+        const commonLayout = {
+
+            paper_bgcolor: "rgba(0,0,0,0)",
+            plot_bgcolor: "rgba(0,0,0,0)",
+
+            font: {
+                family: "Arial",
+                color: "#77738f"
+            },
+
+            margin: {
+                l: 60,
+                r: 30,
+                t: 40,
+                b: 60
+            },
+
+            autosize: true
+
+        };
+
+
+        const chartConfig = {
+
+            responsive: true,
+            displaylogo: false
+
+        };
+
+
+        // 1. MONTHLY REVENUE
+
+        const sortedMonths = Object.keys(monthlyData).sort();
+
+        const monthLabels = sortedMonths.map(month => {
+
+            const [year, monthNumber] = month.split("-");
+
+            return new Date(
+                Number(year),
+                Number(monthNumber) - 1
+            ).toLocaleString("en-US", {
+
+                month: "short",
+                year: "numeric"
+
+            });
+
+        });
+
+
+        Plotly.newPlot(
+
+            "revenueChart",
+
+            [{
+
+                x: monthLabels,
+
+                y: sortedMonths.map(
+                    month => monthlyData[month]
+                ),
+
+                type: "bar",
+
+                marker: {
+                    color: "#6554d9"
+                }
+
+            }],
+
+            {
+
+                ...commonLayout,
+
+                title: "Monthly Revenue",
+
+                xaxis: {
+                    title: "Month",
+                    type: "category"
+                },
+
+                yaxis: {
+                    title: "Revenue (₹)",
+                    rangemode: "tozero"
+                }
+
+            },
+
+            chartConfig
+
+        );
+
+
+        // 2. CATEGORY REVENUE
+
+        Plotly.newPlot(
+
+            "categoryChart",
+
+            [{
+
+                labels: Object.keys(categoryData),
+
+                values: Object.values(categoryData),
+
+                type: "pie",
+
+                hole: 0.45,
+
+                textinfo: "label+percent",
+
+                hoverinfo: "label+value+percent"
+
+            }],
+
+            {
+
+                ...commonLayout,
+
+                showlegend: true,
+
+                title: "Revenue by Category"
+
+            },
+
+            chartConfig
+
+        );
+
+
+        // 3. REGION REVENUE
+
+        Plotly.newPlot(
+
+            "regionChart",
+
+            [{
+
+                x: Object.keys(regionData),
+
+                y: Object.values(regionData),
+
+                type: "bar",
+
+                marker: {
+                    color: "#8b70e8"
+                }
+
+            }],
+
+            {
+
+                ...commonLayout,
+
+                title: "Revenue by Region",
+
+                xaxis: {
+                    title: "Region"
+                },
+
+                yaxis: {
+                    title: "Revenue (₹)",
+                    rangemode: "tozero"
+                }
+
+            },
+
+            chartConfig
+
+        );
+
+
+        // 4. PRODUCT SALES
+
+        Plotly.newPlot(
+
+            "productChart",
+
+            [{
+
+                x: Object.keys(productData),
+
+                y: Object.values(productData),
+
+                type: "bar",
+
+                marker: {
+                    color: "#aa91ed"
+                }
+
+            }],
+
+            {
+
+                ...commonLayout,
+
+                title: "Product Sales Quantity",
+
+                xaxis: {
+                    title: "Product"
+                },
+
+                yaxis: {
+                    title: "Quantity Sold",
+                    rangemode: "tozero"
+                }
+
+            },
+
+            chartConfig
+
+        );
+
+    </script>
+
+</body>
+
+</html>
